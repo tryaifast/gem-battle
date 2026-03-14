@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>宝石对战 - Gem Battle</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  
+  body {
+    background: #1a1a2e;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: 'Arial Rounded MT Bold', Arial, sans-serif;
+    overflow: hidden;
+  }
+
+  #gameContainer {
+    position: relative;
+    width: 390px;
+    height: 844px;
+    background: linear-gradient(180deg, #0f3460 0%, #16213e 50%, #0f3460 100%);
+    border-radius: 30px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.1);
+  }
+
+  /* ===== SCREENS ===== */
+  .screen { position: absolute; width: 100%; height: 100%; display: none; flex-direction: column; align-items: center; }
+  .screen.active { display: flex; }
+
+  /* ===== HOME SCREEN ===== */
+  #homeScreen {
+    background: linear-gradient(180deg, #1a237e 0%, #283593 40%, #1565c0 100%);
+    justify-content: center;
+    gap: 0;
+  }
+  .home-bg-stars { position: absolute; width: 100%; height: 100%; pointer-events: none; }
+  .star { position: absolute; background: white; border-radius: 50%; animation: twinkle 2s infinite alternate; }
+  
+  .game-logo {
+    text-align: center;
+    margin-bottom: 40px;
+    z-index: 1;
+  }
+  .game-logo h1 {
+    font-size: 48px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #FFD700, #FF9800, #FF5722);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    filter: drop-shadow(0 4px 12px rgba(255,152,0,0.6));
+  }
+  .game-logo .subtitle {
+    font-size: 16px;
+    color: rgba(255,255,255,0.7);
+    margin-top: 8px;
+    letter-spacing: 3px;
+  }
+
+  .home-gems-preview {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 50px;
+    z-index: 1;
+  }
+  .preview-gem {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    animation: float 2s ease-in-out infinite alternate;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #FF9800, #FF5722);
+    color: white;
+    border: none;
+    border-radius: 30px;
+    padding: 18px 60px;
+    font-size: 22px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(255,87,34,0.5), inset 0 1px 0 rgba(255,255,255,0.3);
+    transition: transform 0.1s, box-shadow 0.1s;
+    z-index: 1;
+    letter-spacing: 2px;
+  }
+  .btn-primary:active { transform: scale(0.96); box-shadow: 0 4px 12px rgba(255,87,34,0.4); }
+
+  .btn-secondary {
+    background: rgba(255,255,255,0.15);
+    color: white;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-radius: 25px;
+    padding: 14px 40px;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 16px;
+    z-index: 1;
+    transition: transform 0.1s, background 0.2s;
+  }
+  .btn-secondary:active { transform: scale(0.96); background: rgba(255,255,255,0.25); }
+
+  /* ===== BATTLE SCREEN ===== */
+  #battleScreen {
+    background: linear-gradient(180deg, #0d47a1 0%, #1565c0 30%, #1976d2 100%);
+    justify-content: flex-start;
+    padding-top: 0;
+  }
+
+  /* Battle Top HUD */
+  .battle-hud {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 16px 8px;
+    background: linear-gradient(180deg, rgba(0,0,0,0.4) 0%, transparent 100%);
+  }
+
+  .player-hud {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 140px;
+  }
+  .player-hud.opponent { align-items: flex-start; }
+  .player-hud.player-self { align-items: flex-end; }
+
+  .player-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    border: 3px solid rgba(255,255,255,0.5);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    flex-shrink: 0;
+  }
+  .player-hud.opponent .player-avatar { border-color: #f44336; background: linear-gradient(135deg, #c62828, #e53935); }
+  .player-hud.player-self .player-avatar { border-color: #4caf50; background: linear-gradient(135deg, #2e7d32, #43a047); }
+
+  .hp-bar-wrap {
+    width: 120px;
+    height: 14px;
+    background: rgba(0,0,0,0.4);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 2px solid rgba(255,255,255,0.2);
+  }
+  .hp-bar {
+    height: 100%;
+    border-radius: 6px;
+    transition: width 0.5s ease;
+  }
+  .hp-bar.enemy { background: linear-gradient(90deg, #f44336, #ff7043); }
+  .hp-bar.self { background: linear-gradient(90deg, #4caf50, #8bc34a); }
+
+  .hp-text {
+    font-size: 11px;
+    color: rgba(255,255,255,0.8);
+    font-weight: 700;
+  }
+
+  .player-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: white;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.5);
+  }
+
+  /* Timer in center */
+  .battle-center-hud {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .timer-display {
+    font-size: 32px;
+    font-weight: 900;
+    color: white;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    line-height: 1;
+  }
+  .timer-display.urgent { color: #ff5252; animation: pulse 0.5s infinite alternate; }
+  .combo-display {
+    font-size: 13px;
+    font-weight: 800;
+    color: #FFD700;
+    text-shadow: 0 1px 6px rgba(255,215,0,0.6);
+    min-height: 18px;
+  }
+
+  /* Board Area */
+  .board-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 0;
+    position: relative;
+  }
+
+  #boardCanvas {
+    border-radius: 16px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5), inset 0 0 0 2px rgba(255,255,255,0.1);
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  /* Bottom Tools */
+  .battle-bottom {
+    width: 100%;
+    padding: 10px 16px 20px;
+    background: linear-gradient(0deg, rgba(0,0,0,0.4) 0%, transparent 100%);
+  }
+
+  .tools-row {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 10px;
+  }
+
+  .tool-btn {
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    border: 2px solid rgba(255,255,255,0.3);
+    transition: transform 0.1s;
+    position: relative;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  }
+  .tool-btn:active { transform: scale(0.92); }
+  .tool-btn .tool-icon { font-size: 26px; line-height: 1; }
+  .tool-btn .tool-count {
+    position: absolute;
+    top: -6px; right: -6px;
+    background: #f44336;
+    color: white;
+    font-size: 11px;
+    font-weight: 800;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid #1565c0;
+  }
+  .tool-btn.bomb-btn { background: linear-gradient(135deg, #c62828, #e53935); }
+  .tool-btn.rainbow-btn { background: linear-gradient(135deg, #7b1fa2, #9c27b0); }
+  .tool-btn.lightning-btn { background: linear-gradient(135deg, #f57f17, #fbc02d); }
+  .tool-btn.skill-btn { background: linear-gradient(135deg, #1565c0, #1976d2); width: 80px; }
+  .tool-btn .tool-label { font-size: 9px; color: rgba(255,255,255,0.8); font-weight: 700; }
+
+  /* ===== HOME/GARDEN SCREEN ===== */
+  #gardenScreen {
+    background: linear-gradient(180deg, #1b5e20 0%, #2e7d32 40%, #388e3c 100%);
+    justify-content: flex-start;
+  }
+
+  .garden-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 20px 10px;
+    background: linear-gradient(180deg, rgba(0,0,0,0.3) 0%, transparent 100%);
+  }
+  .garden-header h2 { font-size: 22px; font-weight: 800; color: white; }
+  .resource-display {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .resource-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 20px;
+    padding: 6px 12px;
+  }
+  .resource-item span:first-child { font-size: 18px; }
+  .resource-item span:last-child { font-size: 14px; font-weight: 700; color: white; }
+
+  .house-showcase {
+    width: 100%;
+    height: 240px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .house-display {
+    font-size: 120px;
+    filter: drop-shadow(0 12px 24px rgba(0,0,0,0.4));
+    animation: float 3s ease-in-out infinite alternate;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .house-display:active { transform: scale(0.95); }
+  .house-level-badge {
+    position: absolute;
+    bottom: 20px;
+    background: linear-gradient(135deg, #FFD700, #FF9800);
+    color: #1a1a2e;
+    font-size: 14px;
+    font-weight: 800;
+    padding: 6px 16px;
+    border-radius: 20px;
+    box-shadow: 0 4px 12px rgba(255,152,0,0.4);
+  }
+
+  .upgrade-section {
+    width: 100%;
+    padding: 0 20px;
+    flex-shrink: 0;
+  }
+  .upgrade-btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, #FFD700, #FF9800);
+    border: none;
+    border-radius: 16px;
+    font-size: 18px;
+    font-weight: 800;
+    color: #1a1a2e;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 6px 20px rgba(255,152,0,0.4);
+    transition: transform 0.1s;
+  }
+  .upgrade-btn:active { transform: scale(0.97); }
+  .upgrade-cost { font-size: 14px; color: rgba(26,26,46,0.7); margin-left: 4px; }
+
+  /* Furniture Grid */
+  .furniture-section {
+    width: 100%;
+    padding: 12px 20px 0;
+    flex: 1;
+    overflow-y: auto;
+  }
+  .section-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: rgba(255,255,255,0.9);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .furniture-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    padding-bottom: 16px;
+  }
+  .furniture-item {
+    background: rgba(255,255,255,0.12);
+    border-radius: 14px;
+    padding: 12px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .furniture-item.owned { border-color: #4caf50; background: rgba(76,175,80,0.2); }
+  .furniture-item.selected { border-color: #FFD700; background: rgba(255,215,0,0.2); }
+  .furniture-item .furn-icon { font-size: 30px; }
+  .furniture-item .furn-name { font-size: 10px; color: rgba(255,255,255,0.8); font-weight: 700; }
+  .furniture-item .furn-buff { font-size: 9px; color: #4caf50; font-weight: 600; }
+  .furniture-item .furn-cost { font-size: 10px; color: #FFD700; font-weight: 700; }
+
+  .garden-bottom {
+    width: 100%;
+    display: flex;
+    gap: 12px;
+    padding: 12px 20px 24px;
+    background: linear-gradient(0deg, rgba(0,0,0,0.3) 0%, transparent 100%);
+    flex-shrink: 0;
+  }
+
+  /* ===== RESULT SCREEN ===== */
+  #resultScreen {
+    justify-content: center;
+    align-items: center;
+  }
+  #resultScreen.win-bg { background: linear-gradient(180deg, #1b5e20, #2e7d32); }
+  #resultScreen.lose-bg { background: linear-gradient(180deg, #b71c1c, #c62828); }
+
+  .result-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    width: 100%;
+    padding: 0 30px;
+  }
+  .result-title {
+    font-size: 72px;
+    font-weight: 900;
+    animation: bounceIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  .result-title.win { 
+    background: linear-gradient(135deg, #FFD700, #FF9800);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 4px 16px rgba(255,215,0,0.6));
+  }
+  .result-title.lose { color: rgba(255,255,255,0.9); }
+
+  .result-stats {
+    width: 100%;
+    background: rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .stat-label { font-size: 15px; color: rgba(255,255,255,0.7); display: flex; align-items: center; gap: 6px; }
+  .stat-value { font-size: 20px; font-weight: 800; color: white; }
+
+  .rewards-section {
+    width: 100%;
+    background: rgba(255,215,0,0.15);
+    border: 2px solid rgba(255,215,0,0.3);
+    border-radius: 20px;
+    padding: 16px 20px;
+  }
+  .rewards-title { font-size: 14px; color: rgba(255,215,0,0.9); font-weight: 700; margin-bottom: 10px; text-align: center; }
+  .rewards-row { display: flex; justify-content: center; gap: 24px; }
+  .reward-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .reward-item .reward-icon { font-size: 32px; }
+  .reward-item .reward-amount { font-size: 16px; font-weight: 800; color: #FFD700; }
+  .reward-item .reward-label { font-size: 10px; color: rgba(255,255,255,0.6); }
+
+  /* ===== ANIMATIONS ===== */
+  @keyframes float {
+    from { transform: translateY(0px); }
+    to { transform: translateY(-12px); }
+  }
+  @keyframes twinkle {
+    from { opacity: 0.3; transform: scale(1); }
+    to { opacity: 1; transform: scale(1.3); }
+  }
+  @keyframes pulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.06); }
+  }
+  @keyframes bounceIn {
+    0% { transform: scale(0.3); opacity: 0; }
+    50% { transform: scale(1.1); }
+    70% { transform: scale(0.9); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-6px); }
+    80% { transform: translateX(6px); }
+  }
+  @keyframes comboPopup {
+    0% { transform: translateY(0) scale(1); opacity: 1; }
+    100% { transform: translateY(-60px) scale(1.5); opacity: 0; }
+  }
+  @keyframes damageFloat {
+    0% { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(-80px); opacity: 0; }
+  }
+  @keyframes gemPop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.3); }
+    100% { transform: scale(0); }
+  }
+  @keyframes slideUp {
+    from { transform: translateY(40px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes particleBurst {
+    0% { transform: translate(0, 0) scale(1); opacity: 1; }
+    100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+  }
+
+  /* Floating particles */
+  .particle {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: particleBurst 0.6s ease-out forwards;
+  }
+  .damage-text {
+    position: absolute;
+    font-size: 28px;
+    font-weight: 900;
+    color: #ff5252;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    pointer-events: none;
+    animation: damageFloat 1s ease-out forwards;
+    z-index: 100;
+  }
+  .damage-text.heal { color: #69f0ae; }
+
+  /* ===== SCROLL FIX ===== */
+  ::-webkit-scrollbar { width: 3px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div id="gameContainer">
+
+  <!-- ========== HOME SCREEN ========== -->
+  <div id="homeScreen" class="screen active">
+    <div class="home-bg-stars" id="starsContainer"></div>
+    <div class="game-logo">
+      <h1>💎 宝石对战</h1>
+      <div class="subtitle">GEM BATTLE</div>
+    </div>
+    <div class="home-gems-preview">
+      <div class="preview-gem" style="background:linear-gradient(135deg,#f44336,#ff7043);animation-delay:0s">🔴</div>
+      <div class="preview-gem" style="background:linear-gradient(135deg,#1976d2,#42a5f5);animation-delay:0.2s">🔵</div>
+      <div class="preview-gem" style="background:linear-gradient(135deg,#2e7d32,#66bb6a);animation-delay:0.4s">🟢</div>
+      <div class="preview-gem" style="background:linear-gradient(135deg,#f57f17,#ffca28);animation-delay:0.6s">🟡</div>
+      <div class="preview-gem" style="background:linear-gradient(135deg,#6a1b9a,#ab47bc);animation-delay:0.8s">🟣</div>
+    </div>
+    <button class="btn-primary" onclick="startBattle()">⚔️ 开始对战</button>
+    <button class="btn-secondary" onclick="showScreen('gardenScreen')">🏠 我的家园</button>
+    <div style="margin-top:20px; color:rgba(255,255,255,0.4); font-size:12px; z-index:1;">消除·对战·养成</div>
+  </div>
+
+  <!-- ========== BATTLE SCREEN ========== -->
+  <div id="battleScreen" class="screen">
+    <!-- Top HUD -->
+    <div class="battle-hud">
+      <div class="player-hud opponent">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="player-avatar" id="enemyAvatar">😈</div>
+          <div>
+            <div class="player-name" id="enemyName">暗影猎手</div>
+            <div class="hp-text"><span id="enemyHpText">200</span>/200</div>
+            <div class="hp-bar-wrap" style="width:110px">
+              <div class="hp-bar enemy" id="enemyHpBar" style="width:100%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="battle-center-hud">
+        <div class="timer-display" id="timerDisplay">60</div>
+        <div class="combo-display" id="comboDisplay"></div>
+      </div>
+
+      <div class="player-hud player-self">
+        <div style="display:flex;align-items:center;gap:8px;flex-direction:row-reverse;">
+          <div class="player-avatar" id="playerAvatar">😊</div>
+          <div style="text-align:right">
+            <div class="player-name">你</div>
+            <div class="hp-text"><span id="playerHpText">100</span>/<span id="playerMaxHpText">100</span></div>
+            <div class="hp-bar-wrap" style="width:110px">
+              <div class="hp-bar self" id="playerHpBar" style="width:100%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Board -->
+    <div class="board-area">
+      <canvas id="boardCanvas" width="358" height="358"></canvas>
+    </div>
+
+    <!-- Bottom Tools -->
+    <div class="battle-bottom">
+      <div class="tools-row">
+        <div class="tool-btn bomb-btn" onclick="useTool('bomb')">
+          <div class="tool-icon">💣</div>
+          <div class="tool-label">炸弹</div>
+          <div class="tool-count" id="bombCount">3</div>
+        </div>
+        <div class="tool-btn rainbow-btn" onclick="useTool('rainbow')">
+          <div class="tool-icon">🌈</div>
+          <div class="tool-label">彩虹球</div>
+          <div class="tool-count" id="rainbowCount">2</div>
+        </div>
+        <div class="tool-btn lightning-btn" onclick="useTool('lightning')">
+          <div class="tool-icon">⚡</div>
+          <div class="tool-label">闪电</div>
+          <div class="tool-count" id="lightningCount">2</div>
+        </div>
+        <div class="tool-btn skill-btn" onclick="useTool('skill')">
+          <div class="tool-icon">🏠</div>
+          <div class="tool-label">家园技能</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== GARDEN SCREEN ========== -->
+  <div id="gardenScreen" class="screen">
+    <div class="garden-header">
+      <h2>🏠 我的家园</h2>
+      <div class="resource-display">
+        <div class="resource-item"><span>💰</span><span id="goldDisplay">0</span></div>
+        <div class="resource-item"><span>💎</span><span id="gemDisplay">0</span></div>
+      </div>
+    </div>
+
+    <div class="house-showcase">
+      <div class="house-display" id="houseDisplay">🏠</div>
+      <div class="house-level-badge" id="houseLevelBadge">LV.1 小屋</div>
+    </div>
+
+    <div style="padding: 0 20px; margin-bottom: 8px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <span style="color:rgba(255,255,255,0.7); font-size:13px;">升级进度</span>
+        <span style="color:white; font-size:13px; font-weight:700;" id="upgradeProgressText">0/100</span>
+      </div>
+      <div style="background:rgba(0,0,0,0.3); border-radius:8px; height:12px; overflow:hidden; border:1px solid rgba(255,255,255,0.2);">
+        <div id="upgradeProgressBar" style="height:100%;background:linear-gradient(90deg,#FFD700,#FF9800);border-radius:8px;transition:width 0.5s;width:0%"></div>
+      </div>
+    </div>
+
+    <div class="upgrade-section">
+      <button class="upgrade-btn" id="upgradeBtn" onclick="upgradeHouse()">
+        ⬆️ 升级家园 <span class="upgrade-cost" id="upgradeCostText">(需要💰100)</span>
+      </button>
+    </div>
+
+    <!-- Buffs display -->
+    <div style="padding:12px 20px 6px; flex-shrink:0;">
+      <div class="section-title">✨ 当前加成</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;" id="buffDisplay">
+        <div style="background:rgba(255,255,255,0.1);border-radius:12px;padding:6px 12px;font-size:12px;color:white;">⚔️ 伤害 ×1.0</div>
+        <div style="background:rgba(255,255,255,0.1);border-radius:12px;padding:6px 12px;font-size:12px;color:white;">❤️ 生命 100</div>
+      </div>
+    </div>
+
+    <!-- Furniture -->
+    <div class="furniture-section">
+      <div class="section-title">🛋️ 家居装饰</div>
+      <div class="furniture-grid" id="furnitureGrid"></div>
+    </div>
+
+    <div class="garden-bottom">
+      <button class="btn-secondary" style="flex:1" onclick="showScreen('homeScreen')">← 返回</button>
+      <button class="btn-primary" style="flex:2; padding:14px 20px; font-size:16px;" onclick="startBattle()">⚔️ 出战!</button>
+    </div>
+  </div>
+
+  <!-- ========== RESULT SCREEN ========== -->
+  <div id="resultScreen" class="screen">
+    <div class="result-content">
+      <div class="result-title" id="resultTitle">🏆 胜利!</div>
+      <div class="result-stats" id="resultStats">
+        <div class="stat-row">
+          <span class="stat-label">⚔️ 造成伤害</span>
+          <span class="stat-value" id="resultDamage">0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">🔥 最大连击</span>
+          <span class="stat-value" id="resultCombo">0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">💎 特殊消除</span>
+          <span class="stat-value" id="resultSpecial">0</span>
+        </div>
+      </div>
+      <div class="rewards-section" id="rewardsSection">
+        <div class="rewards-title">🎁 获得奖励</div>
+        <div class="rewards-row">
+          <div class="reward-item">
+            <div class="reward-icon">💰</div>
+            <div class="reward-amount" id="rewardGold">+50</div>
+            <div class="reward-label">金币</div>
+          </div>
+          <div class="reward-item">
+            <div class="reward-icon">💎</div>
+            <div class="reward-amount" id="rewardGem">+10</div>
+            <div class="reward-label">宝石</div>
+          </div>
+          <div class="reward-item">
+            <div class="reward-icon">⭐</div>
+            <div class="reward-amount" id="rewardXp">+30</div>
+            <div class="reward-label">经验</div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; gap:12px; width:100%;">
+        <button class="btn-secondary" style="flex:1" onclick="showScreen('gardenScreen')">🏠 家园</button>
+        <button class="btn-primary" style="flex:2; padding:14px 20px; font-size:16px;" onclick="startBattle()">🔄 再战!</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// =====================================================
+// GAME STATE
+// =====================================================
+const GAME = {
+  // Player state
+  gold: 150,
+  gems: 5,
+  xp: 0,
+  
+  // House
+  houseLevel: 1,
+  houseXp: 0,
+  houseDefs: [
+    { level: 1, name: '小屋', icon: '🏠', cost: 100, xpNeeded: 100, damageMult: 1.0, maxHp: 100 },
+    { level: 2, name: '大屋', icon: '🏡', cost: 200, xpNeeded: 300, damageMult: 1.2, maxHp: 150 },
+    { level: 3, name: '别墅', icon: '🏘️', cost: 500, xpNeeded: 800, damageMult: 1.5, maxHp: 200 },
+    { level: 4, name: '豪宅', icon: '🏰', cost: 1200, xpNeeded: 9999, damageMult: 2.0, maxHp: 300 },
+  ],
+  
+  // Furniture
+  furniture: [
+    { id:'sofa', icon:'🛋️', name:'沙发', buff:'❤️+10%', buffType:'hp', buffVal:0.1, cost:80, owned:false, equipped:false },
+    { id:'lamp', icon:'💡', name:'台灯', buff:'⚡+5%', buffType:'speed', buffVal:0.05, cost:60, owned:false, equipped:false },
+    { id:'carpet', icon:'🟥', name:'地毯', buff:'🔥+10%', buffType:'combo', buffVal:0.1, cost:100, owned:false, equipped:false },
+    { id:'plant', icon:'🪴', name:'盆栽', buff:'🛡️+5%', buffType:'def', buffVal:0.05, cost:70, owned:false, equipped:false },
+    { id:'tv', icon:'📺', name:'电视', buff:'⚔️+8%', buffType:'dmg', buffVal:0.08, cost:120, owned:false, equipped:false },
+    { id:'bed', icon:'🛏️', name:'大床', buff:'❤️+15%', buffType:'hp', buffVal:0.15, cost:150, owned:false, equipped:false },
+    { id:'desk', icon:'🪑', name:'书桌', buff:'💎+5%', buffType:'gem', buffVal:0.05, cost:90, owned:false, equipped:false },
+    { id:'bath', icon:'🛁', name:'浴缸', buff:'❤️+20%', buffType:'hp', buffVal:0.20, cost:200, owned:false, equipped:false },
+  ],
+  
+  // Tools (per battle)
+  tools: { bomb: 3, rainbow: 2, lightning: 2 },
+  
+  // Battle state
+  battle: null,
+};
+
+// =====================================================
+// BOARD ENGINE
+// =====================================================
+const COLS = 7, ROWS = 7;
+const GEM_TYPES = ['red','blue','green','yellow','purple'];
+const CELL_SIZE = 51; // 358 / 7 ≈ 51
+const PADDING = 1;
+
+const GEM_COLORS = {
+  red:    { fill: '#f44336', glow: '#ff7043', shadow: '#b71c1c', emoji: '🔴' },
+  blue:   { fill: '#2196f3', glow: '#64b5f6', shadow: '#0d47a1', emoji: '🔵' },
+  green:  { fill: '#4caf50', glow: '#81c784', shadow: '#1b5e20', emoji: '🟢' },
+  yellow: { fill: '#FFD700', glow: '#fff176', shadow: '#f57f17', emoji: '🟡' },
+  purple: { fill: '#9c27b0', glow: '#ce93d8', shadow: '#4a148c', emoji: '🟣' },
+  bomb:   { fill: '#212121', glow: '#f44336', shadow: '#000', emoji: '💣' },
+  rainbow:{ fill: '#fff',    glow: '#ff80ab', shadow: '#7c4dff', emoji: '🌈' },
+  lightning:{ fill: '#FFD700', glow: '#fff176', shadow: '#f57f17', emoji: '⚡' },
+};
+
+class Board {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.grid = [];
+    this.selected = null;
+    this.animating = false;
+    this.explosions = [];
+    this.initGrid();
+    this.bindEvents();
+  }
+
+  initGrid() {
+    this.grid = [];
+    for (let r = 0; r < ROWS; r++) {
+      this.grid[r] = [];
+      for (let c = 0; c < COLS; c++) {
+        this.grid[r][c] = this.randomGem();
+      }
+    }
+    // Remove initial matches
+    for (let i = 0; i < 10; i++) {
+      if (!this.findMatches().length) break;
+      this.removeMatches(this.findMatches(), false);
+      this.refill(false);
+    }
+    this.draw();
+  }
+
+  randomGem() {
+    return { type: GEM_TYPES[Math.floor(Math.random() * GEM_TYPES.length)], scale: 1, alpha: 1, offsetY: 0 };
+  }
+
+  cellToXY(r, c) {
+    return { x: c * CELL_SIZE + PADDING, y: r * CELL_SIZE + PADDING };
+  }
+
+  xyToCell(x, y) {
+    return { r: Math.floor(y / CELL_SIZE), c: Math.floor(x / CELL_SIZE) };
+  }
+
+  draw() {
+    const ctx = this.ctx;
+    const W = this.canvas.width, H = this.canvas.height;
+    
+    // Board background
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, '#0a1628');
+    bgGrad.addColorStop(1, '#0d2044');
+    ctx.fillStyle = bgGrad;
+    ctx.roundRect(0, 0, W, H, 16);
+    ctx.fill();
+
+    // Grid lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.lineWidth = 1;
+    for (let r = 0; r <= ROWS; r++) {
+      ctx.beginPath();
+      ctx.moveTo(0, r * CELL_SIZE);
+      ctx.lineTo(W, r * CELL_SIZE);
+      ctx.stroke();
+    }
+    for (let c = 0; c <= COLS; c++) {
+      ctx.beginPath();
+      ctx.moveTo(c * CELL_SIZE, 0);
+      ctx.lineTo(c * CELL_SIZE, H);
+      ctx.stroke();
+    }
+
+    // Draw gems
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const gem = this.grid[r][c];
+        if (!gem) continue;
+        const { x, y } = this.cellToXY(r, c);
+        this.drawGem(ctx, gem, x + 2, y + 2 + (gem.offsetY||0), CELL_SIZE - 4, gem.scale||1, gem.alpha||1);
+      }
+    }
+
+    // Selection highlight
+    if (this.selected) {
+      const { r, c } = this.selected;
+      const { x, y } = this.cellToXY(r, c);
+      ctx.strokeStyle = '#FFD700';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = '#FFD700';
+      ctx.shadowBlur = 12;
+      ctx.strokeRect(x + 3, y + 3, CELL_SIZE - 6, CELL_SIZE - 6);
+      ctx.shadowBlur = 0;
+    }
+
+    // Explosions
+    for (const exp of this.explosions) {
+      ctx.globalAlpha = exp.alpha;
+      ctx.fillStyle = exp.color;
+      ctx.shadowColor = exp.color;
+      ctx.shadowBlur = 20;
+      ctx.beginPath();
+      ctx.arc(exp.x, exp.y, exp.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  drawGem(ctx, gem, x, y, size, scale = 1, alpha = 1) {
+    const colors = GEM_COLORS[gem.type] || GEM_COLORS.red;
+    const cx = x + size / 2, cy = y + size / 2;
+    const r = (size / 2 - 4) * scale;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+
+    // Glow
+    ctx.shadowColor = colors.glow;
+    ctx.shadowBlur = 14;
+
+    if (gem.type === 'bomb') {
+      // Bomb shape
+      ctx.fillStyle = '#212121';
+      ctx.beginPath();
+      ctx.arc(0, 2, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f44336';
+      ctx.fillRect(-3, -r - 8, 6, 10);
+      ctx.fillStyle = '#FF9800';
+      ctx.fillRect(-2, -r - 12, 4, 5);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(255,255,255,0.2)';
+      ctx.beginPath();
+      ctx.arc(-r*0.3, -r*0.3, r * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (gem.type === 'rainbow') {
+      // Rainbow ball
+      const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.2, '#ff80ab');
+      grad.addColorStop(0.5, '#7c4dff');
+      grad.addColorStop(0.8, '#00e5ff');
+      grad.addColorStop(1, '#69f0ae');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (gem.type === 'lightning') {
+      // Lightning gem - hexagon
+      ctx.fillStyle = colors.fill;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const angle = (i * Math.PI) / 3 - Math.PI / 6;
+        i === 0 ? ctx.moveTo(Math.cos(angle)*r, Math.sin(angle)*r) 
+                : ctx.lineTo(Math.cos(angle)*r, Math.sin(angle)*r);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.font = `bold ${r}px Arial`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('⚡', 0, 1);
+    } else {
+      // Regular gems - use shape based on type
+      const shapes = { red: 'circle', blue: 'diamond', green: 'square', yellow: 'star', purple: 'hexagon' };
+      const shape = shapes[gem.type] || 'circle';
+
+      // Main fill gradient
+      const grad = ctx.createRadialGradient(-r*0.3, -r*0.3, r*0.1, 0, 0, r);
+      grad.addColorStop(0, colors.glow);
+      grad.addColorStop(0.6, colors.fill);
+      grad.addColorStop(1, colors.shadow);
+      ctx.fillStyle = grad;
+
+      if (shape === 'circle') {
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (shape === 'diamond') {
+        ctx.beginPath();
+        ctx.moveTo(0, -r); ctx.lineTo(r, 0); ctx.lineTo(0, r); ctx.lineTo(-r, 0);
+        ctx.closePath(); ctx.fill();
+      } else if (shape === 'square') {
+        const rr = r * 0.82;
+        ctx.beginPath();
+        ctx.roundRect(-rr, -rr, rr*2, rr*2, 6);
+        ctx.fill();
+      } else if (shape === 'star') {
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const angle = (i * Math.PI) / 5 - Math.PI / 2;
+          const rad = i % 2 === 0 ? r : r * 0.45;
+          i === 0 ? ctx.moveTo(Math.cos(angle)*rad, Math.sin(angle)*rad)
+                  : ctx.lineTo(Math.cos(angle)*rad, Math.sin(angle)*rad);
+        }
+        ctx.closePath(); ctx.fill();
+      } else if (shape === 'hexagon') {
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const angle = (i * Math.PI) / 3 - Math.PI / 6;
+          i === 0 ? ctx.moveTo(Math.cos(angle)*r, Math.sin(angle)*r)
+                  : ctx.lineTo(Math.cos(angle)*r, Math.sin(angle)*r);
+        }
+        ctx.closePath(); ctx.fill();
+      }
+
+      // Shine
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(-r*0.25, -r*0.3, r*0.35, r*0.2, -0.5, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  findMatches() {
+    const matches = new Set();
+    // Horizontal
+    for (let r = 0; r < ROWS; r++) {
+      let c = 0;
+      while (c < COLS - 2) {
+        const t = this.grid[r][c]?.type;
+        if (!t || t === 'bomb' || t === 'rainbow' || t === 'lightning') { c++; continue; }
+        let end = c + 1;
+        while (end < COLS && this.grid[r][end]?.type === t) end++;
+        if (end - c >= 3) {
+          for (let i = c; i < end; i++) matches.add(`${r},${i}`);
+        }
+        c = end;
+      }
+    }
+    // Vertical
+    for (let c = 0; c < COLS; c++) {
+      let r = 0;
+      while (r < ROWS - 2) {
+        const t = this.grid[r][c]?.type;
+        if (!t || t === 'bomb' || t === 'rainbow' || t === 'lightning') { r++; continue; }
+        let end = r + 1;
+        while (end < ROWS && this.grid[end][c]?.type === t) end++;
+        if (end - r >= 3) {
+          for (let i = r; i < end; i++) matches.add(`${i},${c}`);
+        }
+        r = end;
+      }
+    }
+    return [...matches].map(s => { const [r,c] = s.split(','); return { r:+r, c:+c }; });
+  }
+
+  // Check if a match is 4-in-a-row or 5-in-a-row and return special gem type
+  checkSpecialMatch(r, c, type) {
+    // Horizontal count
+    let hCount = 1;
+    let ci = c - 1;
+    while (ci >= 0 && this.grid[r][ci]?.type === type) { hCount++; ci--; }
+    ci = c + 1;
+    while (ci < COLS && this.grid[r][ci]?.type === type) { hCount++; ci++; }
+    
+    let vCount = 1;
+    let ri = r - 1;
+    while (ri >= 0 && this.grid[ri][c]?.type === type) { vCount++; ri--; }
+    ri = r + 1;
+    while (ri < ROWS && this.grid[ri][c]?.type === type) { vCount++; ri++; }
+    
+    const max = Math.max(hCount, vCount);
+    if (max >= 5) return 'rainbow';
+    if (max >= 4) return 'bomb';
+    return null;
+  }
+
+  removeMatches(matches, animate = true) {
+    if (!matches.length) return 0;
+    let specialCount = 0;
+    
+    for (const { r, c } of matches) {
+      const gem = this.grid[r][c];
+      if (!gem) continue;
+      
+      // Check for special gem creation
+      const special = this.checkSpecialMatch(r, c, gem.type);
+      
+      if (animate) {
+        // Explosion effect
+        const { x, y } = this.cellToXY(r, c);
+        const cx = x + CELL_SIZE / 2, cy = y + CELL_SIZE / 2;
+        this.explosions.push({ x: cx, y: cy, radius: 2, maxRadius: 22, alpha: 1, color: GEM_COLORS[gem.type]?.glow || '#fff' });
+        specialCount++;
+      }
+      this.grid[r][c] = null;
+    }
+    
+    return matches.length;
+  }
+
+  refill(animate = true) {
+    // Drop gems down
+    for (let c = 0; c < COLS; c++) {
+      const gems = [];
+      for (let r = ROWS - 1; r >= 0; r--) {
+        if (this.grid[r][c]) gems.push(this.grid[r][c]);
+      }
+      for (let r = ROWS - 1; r >= 0; r--) {
+        if (gems.length > 0) {
+          this.grid[r][c] = gems.shift();
+        } else {
+          const gem = this.randomGem();
+          if (animate) gem.offsetY = -(ROWS * CELL_SIZE);
+          this.grid[r][c] = gem;
+        }
+      }
+    }
+  }
+
+  async swap(r1, c1, r2, c2) {
+    if (this.animating) return false;
+    
+    const tmp = this.grid[r1][c1];
+    this.grid[r1][c1] = this.grid[r2][c2];
+    this.grid[r2][c2] = tmp;
+    
+    const matches = this.findMatches();
+    if (!matches.length) {
+      // Swap back
+      const tmp2 = this.grid[r1][c1];
+      this.grid[r1][c1] = this.grid[r2][c2];
+      this.grid[r2][c2] = tmp2;
+      this.selected = null;
+      this.draw();
+      return false;
+    }
+    
+    this.animating = true;
+    this.selected = null;
+    
+    // Process cascades
+    let totalDamage = 0;
+    let comboCount = 0;
+    let specialCount = 0;
+    
+    let keepGoing = true;
+    while (keepGoing) {
+      const m = this.findMatches();
+      if (!m.length) { keepGoing = false; break; }
+      
+      comboCount++;
+      const count = this.removeMatches(m, true);
+      
+      // Calculate damage
+      let dmg = count * 10;
+      // Combo multiplier
+      if (comboCount === 2) dmg = Math.round(dmg * 1.5);
+      else if (comboCount === 3) dmg = Math.round(dmg * 2);
+      else if (comboCount >= 4) dmg = Math.round(dmg * 3);
+      
+      // Apply house multiplier
+      const houseIdx = Math.min(GAME.houseLevel - 1, GAME.houseDefs.length - 1);
+      dmg = Math.round(dmg * GAME.houseDefs[houseIdx].damageMult);
+      
+      totalDamage += dmg;
+      if (count > 3) specialCount++;
+      
+      await this.animateExplosions();
+      this.refill(true);
+      await this.animateDrop();
+    }
+    
+    this.animating = false;
+    this.draw();
+    
+    return { damage: totalDamage, combo: comboCount, special: specialCount };
+  }
+
+  async animateExplosions() {
+    return new Promise(resolve => {
+      let frame = 0;
+      const animate = () => {
+        for (const exp of this.explosions) {
+          exp.radius += (exp.maxRadius - exp.radius) * 0.3;
+          exp.alpha -= 0.08;
+        }
+        this.explosions = this.explosions.filter(e => e.alpha > 0);
+        this.draw();
+        frame++;
+        if (frame < 12) requestAnimationFrame(animate);
+        else { this.explosions = []; this.draw(); resolve(); }
+      };
+      requestAnimationFrame(animate);
+    });
+  }
+
+  async animateDrop() {
+    return new Promise(resolve => {
+      let frame = 0;
+      const animate = () => {
+        let allDone = true;
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const gem = this.grid[r][c];
+            if (gem && gem.offsetY !== 0) {
+              gem.offsetY = (gem.offsetY || 0) * 0.6;
+              if (Math.abs(gem.offsetY) < 0.5) gem.offsetY = 0;
+              else allDone = false;
+            }
+          }
+        }
+        this.draw();
+        frame++;
+        if (!allDone && frame < 20) requestAnimationFrame(animate);
+        else resolve();
+      };
+      requestAnimationFrame(animate);
+    });
+  }
+
+  bindEvents() {
+    const canvas = this.canvas;
+    let dragStart = null;
+    
+    const getPos = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * scaleX,
+        y: (clientY - rect.top) * scaleY
+      };
+    };
+
+    const handleStart = (e) => {
+      if (this.animating) return;
+      e.preventDefault();
+      const { x, y } = getPos(e);
+      const { r, c } = this.xyToCell(x, y);
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
+      dragStart = { r, c };
+      
+      if (GAME.battle?.activeTool) {
+        this.applyTool(r, c, GAME.battle.activeTool);
+        return;
+      }
+      
+      if (this.selected) {
+        const { r: sr, c: sc } = this.selected;
+        const dr = Math.abs(r - sr), dc = Math.abs(c - sc);
+        if ((dr === 1 && dc === 0) || (dr === 0 && dc === 1)) {
+          this.swap(sr, sc, r, c).then(result => {
+            if (result && GAME.battle) {
+              GAME.battle.applyResult(result);
+            }
+          });
+          return;
+        }
+      }
+      this.selected = { r, c };
+      this.draw();
+    };
+
+    const handleEnd = (e) => {
+      if (!dragStart || this.animating) return;
+      e.preventDefault();
+      const { x, y } = getPos(e.changedTouches ? e : e);
+      const { r, c } = this.xyToCell(x, y);
+      const dr = r - dragStart.r, dc = c - dragStart.c;
+      
+      if (Math.abs(dr) + Math.abs(dc) === 1) {
+        this.swap(dragStart.r, dragStart.c, r, c).then(result => {
+          if (result && GAME.battle) GAME.battle.applyResult(result);
+        });
+        dragStart = null;
+        return;
+      }
+      dragStart = null;
+    };
+
+    canvas.addEventListener('mousedown', handleStart);
+    canvas.addEventListener('mouseup', handleEnd);
+    canvas.addEventListener('touchstart', handleStart, { passive: false });
+    canvas.addEventListener('touchend', handleEnd, { passive: false });
+  }
+
+  applyTool(r, c, tool) {
+    if (tool === 'bomb') {
+      // 3x3 area
+      const removed = [];
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && this.grid[nr][nc]) {
+            removed.push({ r: nr, c: nc });
+          }
+        }
+      }
+      this.removeMatches(removed, true);
+      this.refill(true);
+      this.animateDrop().then(() => { this.draw(); });
+      if (GAME.battle) GAME.battle.applyResult({ damage: removed.length * 20, combo: 1, special: 1 });
+    } else if (tool === 'rainbow') {
+      // Remove all of same color
+      const targetType = this.grid[r][c]?.type;
+      if (targetType) {
+        const removed = [];
+        for (let rr = 0; rr < ROWS; rr++) {
+          for (let cc = 0; cc < COLS; cc++) {
+            if (this.grid[rr][cc]?.type === targetType) removed.push({ r: rr, c: cc });
+          }
+        }
+        this.removeMatches(removed, true);
+        this.refill(true);
+        this.animateDrop().then(() => { this.draw(); });
+        if (GAME.battle) GAME.battle.applyResult({ damage: removed.length * 30, combo: 2, special: 2 });
+      }
+    } else if (tool === 'lightning') {
+      // Entire row + col
+      const removed = [];
+      for (let cc = 0; cc < COLS; cc++) {
+        if (this.grid[r][cc]) removed.push({ r, c: cc });
+      }
+      for (let rr = 0; rr < ROWS; rr++) {
+        if (this.grid[rr][c] && rr !== r) removed.push({ r: rr, c });
+      }
+      this.removeMatches(removed, true);
+      this.refill(true);
+      this.animateDrop().then(() => { this.draw(); });
+      if (GAME.battle) GAME.battle.applyResult({ damage: removed.length * 20, combo: 2, special: 1 });
+    }
+    GAME.battle.activeTool = null;
+    GAME.battle.clearToolHighlight?.();
+  }
+}
+
+// =====================================================
+// BATTLE SYSTEM
+// =====================================================
+class Battle {
+  constructor() {
+    // Calc player stats based on house + furniture
+    const houseIdx = Math.min(GAME.houseLevel - 1, GAME.houseDefs.length - 1);
+    const houseDef = GAME.houseDefs[houseIdx];
+    
+    let hpMult = 1, dmgMult = houseDef.damageMult;
+    let comboBuff = 0;
+    for (const f of GAME.furniture) {
+      if (!f.equipped) continue;
+      if (f.buffType === 'hp') hpMult += f.buffVal;
+      if (f.buffType === 'dmg') dmgMult += f.buffVal;
+      if (f.buffType === 'combo') comboBuff += f.buffVal;
+    }
+    
+    this.playerMaxHp = Math.round(houseDef.maxHp * hpMult);
+    this.playerHp = this.playerMaxHp;
+    this.enemyMaxHp = 150 + (GAME.houseLevel - 1) * 50;
+    this.enemyHp = this.enemyMaxHp;
+    this.enemyName = ['暗影猎手', '火焰战士', '冰霜法师', '雷霆刺客', '毒液守卫'][Math.floor(Math.random()*5)];
+    this.enemyEmoji = ['😈','🔥','❄️','⚡','☠️'][Math.floor(Math.random()*5)];
+    
+    this.timeLeft = 60;
+    this.comboCount = 0;
+    this.maxCombo = 0;
+    this.totalDamage = 0;
+    this.specialCount = 0;
+    this.winGold = 0;
+    
+    this.activeTool = null;
+    this.timerInterval = null;
+    this.aiInterval = null;
+    
+    // Tools copy
+    this.tools = { ...GAME.tools };
+    
+    this.updateUI();
+    this.startTimers();
+  }
+
+  updateUI() {
+    const eHpPct = Math.max(0, (this.enemyHp / this.enemyMaxHp) * 100);
+    const pHpPct = Math.max(0, (this.playerHp / this.playerMaxHp) * 100);
+    
+    document.getElementById('enemyHpBar').style.width = eHpPct + '%';
+    document.getElementById('playerHpBar').style.width = pHpPct + '%';
+    document.getElementById('enemyHpText').textContent = Math.max(0, this.enemyHp);
+    document.getElementById('playerHpText').textContent = Math.max(0, this.playerHp);
+    document.getElementById('playerMaxHpText').textContent = this.playerMaxHp;
+    document.getElementById('enemyName').textContent = this.enemyName;
+    document.getElementById('enemyAvatar').textContent = this.enemyEmoji;
+    document.getElementById('bombCount').textContent = this.tools.bomb;
+    document.getElementById('rainbowCount').textContent = this.tools.rainbow;
+    document.getElementById('lightningCount').textContent = this.tools.lightning;
+  }
+
+  startTimers() {
+    this.timerInterval = setInterval(() => {
+      this.timeLeft--;
+      const timerEl = document.getElementById('timerDisplay');
+      timerEl.textContent = this.timeLeft;
+      timerEl.className = 'timer-display' + (this.timeLeft <= 10 ? ' urgent' : '');
+      if (this.timeLeft <= 0) this.endBattle(false);
+    }, 1000);
+    
+    // AI attacks every 5-8 seconds
+    const aiAttack = () => {
+      if (!this.aiInterval) return;
+      const dmg = 5 + Math.floor(Math.random() * 15);
+      this.playerHp = Math.max(0, this.playerHp - dmg);
+      this.updateUI();
+      showDamageText(`-${dmg}`, 'player');
+      shakeElement('playerAvatar');
+      if (this.playerHp <= 0) { this.endBattle(false); return; }
+      const delay = 5000 + Math.random() * 3000;
+      this.aiInterval = setTimeout(aiAttack, delay);
+    };
+    this.aiInterval = setTimeout(aiAttack, 5000);
+  }
+
+  applyResult({ damage, combo, special }) {
+    if (!damage) return;
+    this.comboCount = combo;
+    this.maxCombo = Math.max(this.maxCombo, combo);
+    this.totalDamage += damage;
+    this.specialCount += (special || 0);
+    
+    this.enemyHp = Math.max(0, this.enemyHp - damage);
+    this.updateUI();
+    
+    showDamageText(`-${damage}`, 'enemy');
+    shakeElement('enemyAvatar');
+    
+    if (combo > 1) {
+      const comboEl = document.getElementById('comboDisplay');
+      comboEl.textContent = `${combo}连击! ×${combo >= 4 ? 3 : combo >= 3 ? 2 : 1.5}`;
+      setTimeout(() => { comboEl.textContent = ''; }, 1500);
+    }
+    
+    if (this.enemyHp <= 0) this.endBattle(true);
+  }
+
+  endBattle(win) {
+    clearInterval(this.timerInterval);
+    clearTimeout(this.aiInterval);
+    this.timerInterval = null;
+    this.aiInterval = null;
+    
+    // Rewards
+    const goldReward = win ? 50 + this.totalDamage * 0.5 : 20;
+    const gemReward = win ? 10 + Math.floor(this.specialCount * 0.5) : 2;
+    const xpReward = win ? 30 + this.totalDamage : 10;
+    
+    GAME.gold += Math.round(goldReward);
+    GAME.gems += Math.round(gemReward);
+    GAME.houseXp += Math.round(xpReward);
+    
+    // Show result
+    const resultScreen = document.getElementById('resultScreen');
+    resultScreen.className = 'screen' + (win ? ' win-bg' : ' lose-bg');
+    
+    const title = document.getElementById('resultTitle');
+    title.textContent = win ? '🏆 胜利!' : '💀 失败!';
+    title.className = 'result-title ' + (win ? 'win' : 'lose');
+    
+    document.getElementById('resultDamage').textContent = this.totalDamage;
+    document.getElementById('resultCombo').textContent = `${this.maxCombo} 连`;
+    document.getElementById('resultSpecial').textContent = this.specialCount;
+    document.getElementById('rewardGold').textContent = `+${Math.round(goldReward)}`;
+    document.getElementById('rewardGem').textContent = `+${Math.round(gemReward)}`;
+    document.getElementById('rewardXp').textContent = `+${Math.round(xpReward)}`;
+    
+    showScreen('resultScreen');
+    updateGardenUI();
+  }
+  
+  useTool(type) {
+    if (this.tools[type] <= 0) return;
+    this.tools[type]--;
+    this.activeTool = type;
+    this.updateUI();
+    
+    const comboEl = document.getElementById('comboDisplay');
+    const labels = { bomb: '点击使用💣炸弹', rainbow: '点击使用🌈彩虹球', lightning: '点击使用⚡闪电' };
+    comboEl.textContent = labels[type] || '';
+  }
+}
+
+// =====================================================
+// UI & UTILITY FUNCTIONS
+// =====================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showDamageText(text, target) {
+  const container = document.getElementById('gameContainer');
+  const el = document.createElement('div');
+  el.className = 'damage-text' + (text.startsWith('+') ? ' heal' : '');
+  el.textContent = text;
+  
+  const x = target === 'enemy' ? 60 : 270;
+  const y = target === 'enemy' ? 80 : 90;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+
+function shakeElement(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.animation = 'shake 0.4s ease';
+  setTimeout(() => { el.style.animation = ''; }, 400);
+}
+
+function startBattle() {
+  showScreen('battleScreen');
+  
+  const canvas = document.getElementById('boardCanvas');
+  const board = new Board(canvas);
+  GAME.battle = new Battle();
+  GAME.battle.board = board;
+  
+  // Restore tools
+  GAME.battle.tools = { bomb: 3, rainbow: 2, lightning: 2 };
+  GAME.battle.updateUI();
+}
+
+function useTool(type) {
+  if (!GAME.battle) return;
+  if (type === 'skill') {
+    // Skill: deal big damage directly
+    const houseIdx = Math.min(GAME.houseLevel - 1, GAME.houseDefs.length - 1);
+    const dmg = Math.round(50 * GAME.houseDefs[houseIdx].damageMult);
+    GAME.battle.applyResult({ damage: dmg, combo: 1, special: 1 });
+    shakeElement('enemyAvatar');
+    // Visual feedback
+    const comboEl = document.getElementById('comboDisplay');
+    comboEl.textContent = '🏠 家园技能发动!';
+    setTimeout(() => { comboEl.textContent = ''; }, 2000);
+    return;
+  }
+  GAME.battle.useTool(type);
+}
+
+// =====================================================
+// GARDEN SYSTEM
+// =====================================================
+function updateGardenUI() {
+  const houseIdx = Math.min(GAME.houseLevel - 1, GAME.houseDefs.length - 1);
+  const houseDef = GAME.houseDefs[houseIdx];
+  
+  document.getElementById('houseDisplay').textContent = houseDef.icon;
+  document.getElementById('houseLevelBadge').textContent = `LV.${GAME.houseLevel} ${houseDef.name}`;
+  document.getElementById('goldDisplay').textContent = GAME.gold;
+  document.getElementById('gemDisplay').textContent = GAME.gems;
+  
+  // Upgrade progress
+  const xpNeeded = houseDef.xpNeeded;
+  const pct = Math.min(100, (GAME.houseXp / xpNeeded) * 100);
+  document.getElementById('upgradeProgressBar').style.width = pct + '%';
+  document.getElementById('upgradeProgressText').textContent = `${GAME.houseXp}/${xpNeeded}`;
+  
+  // Upgrade btn
+  const nextHouse = GAME.houseDefs[houseIdx + 1];
+  if (nextHouse) {
+    document.getElementById('upgradeBtn').disabled = GAME.gold < nextHouse.cost;
+    document.getElementById('upgradeCostText').textContent = `(需要💰${nextHouse.cost})`;
+  } else {
+    document.getElementById('upgradeBtn').textContent = '✅ 已满级';
+    document.getElementById('upgradeBtn').disabled = true;
+  }
+  
+  // Buff display
+  const buffEl = document.getElementById('buffDisplay');
+  let hpBuff = 0, comboBuff = 0;
+  for (const f of GAME.furniture) {
+    if (!f.equipped) continue;
+    if (f.buffType === 'hp') hpBuff += f.buffVal;
+    if (f.buffType === 'combo') comboBuff += f.buffVal;
+  }
+  buffEl.innerHTML = `
+    <div style="background:rgba(255,255,255,0.1);border-radius:12px;padding:6px 12px;font-size:12px;color:white;">⚔️ 伤害 ×${houseDef.damageMult.toFixed(1)}</div>
+    <div style="background:rgba(255,255,255,0.1);border-radius:12px;padding:6px 12px;font-size:12px;color:white;">❤️ 生命 ${houseDef.maxHp}</div>
+    ${hpBuff > 0 ? `<div style="background:rgba(76,175,80,0.2);border-radius:12px;padding:6px 12px;font-size:12px;color:#69f0ae;">❤️ +${(hpBuff*100).toFixed(0)}%</div>` : ''}
+    ${comboBuff > 0 ? `<div style="background:rgba(255,152,0,0.2);border-radius:12px;padding:6px 12px;font-size:12px;color:#FFB74D;">🔥 连击+${(comboBuff*100).toFixed(0)}%</div>` : ''}
+  `;
+  
+  renderFurniture();
+}
+
+function renderFurniture() {
+  const grid = document.getElementById('furnitureGrid');
+  grid.innerHTML = '';
+  
+  for (const f of GAME.furniture) {
+    const div = document.createElement('div');
+    div.className = 'furniture-item' + (f.owned ? ' owned' : '') + (f.equipped ? ' selected' : '');
+    div.innerHTML = `
+      <div class="furn-icon">${f.icon}</div>
+      <div class="furn-name">${f.name}</div>
+      <div class="furn-buff">${f.buff}</div>
+      <div class="furn-cost">${f.owned ? (f.equipped ? '✓ 已装备' : '点击装备') : '💰' + f.cost}</div>
+    `;
+    div.onclick = () => buyOrEquipFurniture(f.id);
+    grid.appendChild(div);
+  }
+}
+
+function buyOrEquipFurniture(id) {
+  const f = GAME.furniture.find(x => x.id === id);
+  if (!f) return;
+  
+  if (!f.owned) {
+    if (GAME.gold < f.cost) {
+      // Flash effect
+      const goldEl = document.getElementById('goldDisplay');
+      goldEl.style.color = '#f44336';
+      setTimeout(() => { goldEl.style.color = 'white'; }, 600);
+      return;
+    }
+    GAME.gold -= f.cost;
+    f.owned = true;
+    f.equipped = true;
+  } else {
+    f.equipped = !f.equipped;
+  }
+  updateGardenUI();
+}
+
+function upgradeHouse() {
+  const houseIdx = Math.min(GAME.houseLevel - 1, GAME.houseDefs.length - 1);
+  const nextHouse = GAME.houseDefs[houseIdx + 1];
+  if (!nextHouse) return;
+  if (GAME.gold < nextHouse.cost) return;
+  
+  GAME.gold -= nextHouse.cost;
+  GAME.houseLevel++;
+  GAME.houseXp = 0;
+  
+  // Animate house
+  const houseEl = document.getElementById('houseDisplay');
+  houseEl.style.transform = 'scale(1.3)';
+  houseEl.style.filter = 'drop-shadow(0 0 30px gold)';
+  setTimeout(() => {
+    houseEl.style.transform = '';
+    houseEl.style.filter = '';
+  }, 600);
+  
+  updateGardenUI();
+}
+
+// =====================================================
+// INIT
+// =====================================================
+function initStars() {
+  const container = document.getElementById('starsContainer');
+  for (let i = 0; i < 50; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    const size = Math.random() * 3 + 1;
+    star.style.cssText = `
+      width: ${size}px;
+      height: ${size}px;
+      left: ${Math.random() * 100}%;
+      top: ${Math.random() * 100}%;
+      animation-delay: ${Math.random() * 2}s;
+      animation-duration: ${1 + Math.random() * 2}s;
+    `;
+    container.appendChild(star);
+  }
+}
+
+// CSS roundRect polyfill
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+    this.beginPath();
+    this.moveTo(x + r, y);
+    this.lineTo(x + w - r, y);
+    this.quadraticCurveTo(x + w, y, x + w, y + r);
+    this.lineTo(x + w, y + h - r);
+    this.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    this.lineTo(x + r, y + h);
+    this.quadraticCurveTo(x, y + h, x, y + h - r);
+    this.lineTo(x, y + r);
+    this.quadraticCurveTo(x, y, x + r, y);
+    this.closePath();
+  };
+}
+
+// Handle window resize for mobile
+function fitContainer() {
+  const vh = window.innerHeight;
+  const vw = window.innerWidth;
+  const gameH = 844, gameW = 390;
+  const scale = Math.min(vw / gameW, vh / gameH);
+  const container = document.getElementById('gameContainer');
+  container.style.transform = `scale(${scale})`;
+  container.style.transformOrigin = 'center center';
+}
+window.addEventListener('resize', fitContainer);
+fitContainer();
+
+// Boot
+initStars();
+updateGardenUI();
+</script>
+</body>
+</html>
